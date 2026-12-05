@@ -10,7 +10,7 @@ import {
 } from "../../middleware/validation.middleware.js";
 import { container } from "tsyringe";
 import { CONTAINER_TOKENS } from "../../lib/constants/di-tokens.constants.js";
-import { followAndUnfollow, updateUserProfile } from "./user.dto.js";
+import { followAndUnfollow, searchUserDto, updateUserProfile } from "./user.dto.js";
 
 const userRouter = Router();
 
@@ -34,5 +34,7 @@ userRouter.patch(
 );
 userRouter.post("/follow/:userId" , validateDto(followAndUnfollow , "params") ,auth() , userController.addFollow)
 userRouter.delete("/follow/:userId" , validateDto(followAndUnfollow , "params") ,auth() , userController.unFollow)
+userRouter.get("/suggestion", auth() , userController.suggestionUsers)
+userRouter.get("/search/:userId" , validateDto(searchUserDto, "params") , auth() , userController.search)
 
 export default userRouter;

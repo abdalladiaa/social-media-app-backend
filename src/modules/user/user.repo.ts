@@ -3,6 +3,7 @@ import User from "../../DB/model/user.model.js";
 import type { IUser } from "../../lib/types/interfaces/user.interface.js";
 import Repository from "../../lib/repository/repository.js";
 import { injectable } from "tsyringe";
+import { getSkip } from "../../utils/pagination/getSkip.js";
 
 @injectable()
 export class UserRepository extends Repository<IUser> {
@@ -47,7 +48,15 @@ export class UserRepository extends Repository<IUser> {
       ),
     ]);
   }
-  
+
+  async getSuggestion(userId:string , page: number = 1, limit: number = 5) {
+    return await User.find({
+      _id: { $ne: userId },
+    })
+      .select("firstName lastName profilePicture")
+      .skip(getSkip(page, limit))
+      .limit(limit);
+  }
 }
 
 export default new UserRepository();

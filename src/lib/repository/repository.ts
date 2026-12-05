@@ -37,4 +37,8 @@ export default abstract class Repository<T> {
   async findOne(filter:QueryFilter<T> , projection?: ProjectionType<T>): Promise<HydratedDocument<T> | null> {
     return this.model.findOne(filter , projection)
   }
+
+  async findArray(filter: QueryFilter<T>, projection?: ProjectionType<T>): Promise<HydratedDocument<T>[]> {
+    return this.model.find(filter, projection);
+  }
 }

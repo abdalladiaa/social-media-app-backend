@@ -54,35 +54,54 @@ export class UserService {
   };
 
   async follow(currentUserId: string, targetUserId: string) {
-  if (currentUserId === targetUserId) {
-    throw new BadRequestException("You cannot follow yourself");
+    if (currentUserId === targetUserId) {
+      throw new BadRequestException("You cannot follow yourself");
+    }
+
+    const targetUser = await this.userRepository.findById(targetUserId);
+
+    if (!targetUser) {
+      throw new NotFoundException(userError.userNotFound);
+    }
+
+    await this.userRepository.addFollow(currentUserId, targetUserId);
   }
 
-  const targetUser = await this.userRepository.findById(targetUserId);
-
-  if (!targetUser) {
-    throw new NotFoundException(userError.userNotFound);
-  }
-
-  await this.userRepository.addFollow(
-    currentUserId,
-    targetUserId
-  );
-}
   async unFollow(currentUserId: string, targetUserId: string) {
-  if (currentUserId === targetUserId) {
-    throw new BadRequestException("You cannot unFollow yourself");
+    if (currentUserId === targetUserId) {
+      throw new BadRequestException("You cannot unFollow yourself");
+    }
+
+    const targetUser = await this.userRepository.findById(targetUserId);
+
+    if (!targetUser) {
+      throw new NotFoundException(userError.userNotFound);
+    }
+
+    await this.userRepository.removeFollow(currentUserId, targetUserId);
   }
 
-  const targetUser = await this.userRepository.findById(targetUserId);
+  async search(userId: string) {
+    if (!userId) {
+      throw new NotFoundException("Please add user id in params");
+    }
 
-  if (!targetUser) {
-    throw new NotFoundException(userError.userNotFound);
+    const user = this.userRepository.findById(userId, {
+      firstName: 1,
+      lastName: 1,
+      email: 1,
+      profilePicture: 1,
+    });
+    if (!user) throw new NotFoundException(userError.userNotFound);
+
+    return user;
   }
 
-  await this.userRepository.removeFollow(
-    currentUserId,
-    targetUserId
-  );
-}
+  async suggestionUsers(userId:string ,page?:number , limit?:number){
+    const users = await this.userRepository.getSuggestion(userId , page , limit)
+    console.log({users});
+    
+
+    return users
+  }
 }

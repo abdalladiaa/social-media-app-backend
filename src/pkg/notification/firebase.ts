@@ -1,18 +1,18 @@
 import { getMessaging, type Message } from "firebase-admin/messaging";
 import type { INotificationProvider } from "../../lib/types/interfaces/notification.interface.js";
 import admin, { type App } from "firebase-admin";
-class FirebaseProvider implements INotificationProvider {
+export class FirebaseProvider implements INotificationProvider {
   private readonly client: App;
 
-  constructor(config: any) {
+  constructor(config: admin.ServiceAccount) {
     this.client = admin.initializeApp({
       credential: admin.cert(config),
     });
   }
 
-  async send(to: string, title: string, body: string): Promise<void> {
+  async send(fcmToken: string, title: string, body: string): Promise<void> {
     const message: Message = {
-      token: to,
+      token: fcmToken,
       notification: {
         title,
         body,

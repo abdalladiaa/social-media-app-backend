@@ -25,12 +25,15 @@ export function validateDto<T>(
   };
 }
 
-export function fileValidationMiddleware(allowedTypes: string | string[]) {
+export function fileValidationMiddleware(
+  allowedTypes: string | string[],
+  required = true,
+) {
   const types = Array.isArray(allowedTypes) ? allowedTypes : [allowedTypes];
 
   return async (req: Request, res: Response, next: NextFunction) => {
     if (!req.file) {
-      return next(new AppError("File is required", 400));
+      return required ? next(new AppError("File is required", 400)) : next();
     }
 
     try {

@@ -60,31 +60,56 @@ export class UserController {
     }
   };
 
-  addFollow = async(req: Request,res: Response,next: NextFunction)=>{
-    try{
-      const currentUserId = req.user?.id as string
-      const targetUserId = req.params.userId as string
-      await this.userService.follow(currentUserId , targetUserId)
+  addFollow = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const currentUserId = req.user?.id as string;
+      const targetUserId = req.params.userId as string;
+      await this.userService.follow(currentUserId, targetUserId);
       successResponse({
         res,
-        message:"Followed successfully"
-      })
-    }catch(err){
-      next(err)
+        message: "Followed successfully",
+      });
+    } catch (err) {
+      next(err);
     }
-  }
-  unFollow = async(req: Request,res: Response,next: NextFunction)=>{
-    try{
-      const currentUserId = req.user?.id as string
-      const targetUserId = req.params.userId as string
-      await this.userService.unFollow(currentUserId , targetUserId)
+  };
+  unFollow = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const currentUserId = req.user?.id as string;
+      const targetUserId = req.params.userId as string;
+      await this.userService.unFollow(currentUserId, targetUserId);
       successResponse({
         res,
-        message:"UnFollowed successfully"
-      })
-    }catch(err){
-      next(err)
+        message: "UnFollowed successfully",
+      });
+    } catch (err) {
+      next(err);
     }
-  }
+  };
 
+  search = async (req: Request, res: Response, next: NextFunction) => {
+    const userId = req.params.userId as string;
+
+    const user = await this.userService.search(userId);
+
+    successResponse({
+      res,
+      data: user,
+      message: "User found successfully",
+      status: 200,
+    });
+  };
+
+  suggestionUsers = async (req: Request, res: Response, next: NextFunction) => {
+    const limit = Number(req.query?.limit);
+    const page = Number(req.query?.page);
+    const userId = req.user?.id as string
+
+    const users = await this.userService.suggestionUsers(userId , page, limit);
+
+    successResponse({
+      res,
+      data: users,
+    });
+  };
 }

@@ -1,9 +1,7 @@
 import { z } from "zod";
 import postError from "./post.error.js";
-import { Types } from "mongoose";
 import { objectIdValidate } from "../../lib/validation/validators.js";
 import type { MulterFileType } from "../../lib/types/multerFile.type.js";
-
 
 const postContentSchema = z
   .string()
@@ -13,14 +11,17 @@ const postContentSchema = z
 
 export const createPostDtoSchema = z.object({
   content: postContentSchema,
-  userId: objectIdValidate,
-});
+}).strict();
 
 export const updatePostDtoSchema = z.object({
-  postId: objectIdValidate,
-  userId: objectIdValidate,
   content: postContentSchema.optional(),
+}).strict();
+
+export const postIdParamsSchema = z.object({
+  postId: objectIdValidate,
 });
 
-export type CreatePostDto = z.infer<typeof createPostDtoSchema> & MulterFileType;
-export type UpdatePostDto = z.infer<typeof updatePostDtoSchema> & MulterFileType;
+export type CreatePostDto = z.infer<typeof createPostDtoSchema> &
+  MulterFileType & { userId: string };
+export type UpdatePostDto = z.infer<typeof updatePostDtoSchema> &
+  MulterFileType & { postId: string; userId: string };

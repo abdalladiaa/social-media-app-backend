@@ -19,6 +19,10 @@ export const updateUserProfile = z
   })
   .strict();
 
+export const searchUserDto = z.object({
+  userId: objectIdValidate,
+});
+
 export const followAndUnfollow = z.object({
   userId: objectIdValidate,
 });

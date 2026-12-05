@@ -1,10 +1,10 @@
-import { Types } from "mongoose";
 import { inject, injectable } from "tsyringe";
 import { CONTAINER_TOKENS } from "../../lib/constants/di-tokens.constants.js";
 import {
   ForbiddenException,
   NotFoundException,
 } from "../../lib/error/exception.error.js";
+import AppError from "../../pkg/error/error.js";
 import type { IPost } from "../../lib/types/interfaces/post.interface.js";
 import type { PostRepository } from "./post.repo.js";
 import type { ICloudProvider } from "../../lib/types/interfaces/cloud.interface.js";
@@ -27,11 +27,20 @@ export class PostService {
       ? await this.cloudProvider.uploadFile(file, `/posts/${userId}`)
       : undefined;
 
-    return this.postRepository.create({
+    const post = await this.postRepository.create({
       userId,
       content,
       attachmentPath,
+      isDeleted: false,
+      commentCounts: 0,
+      reactionCounts: 0,
+      allowsComments: true,
     });
+    if (!post) {
+      throw new AppError(postError.postCreationFailed, 500, false);
+    }
+
+    return post;
   };
 
   getById = async (postId: string) => {
@@ -43,7 +52,7 @@ export class PostService {
     return post;
   };
 
-  list = async () => this.postRepository.listActive();
+  list = async (userId: string) => this.postRepository.listActive(userId);
 
   update = async (updatePostDto: UpdatePostDto) => {
     const { postId, userId, content, file } = updatePostDto;
@@ -62,12 +71,25 @@ export class PostService {
 
     if (Object.keys(updateData).length === 0) return post;
 
-    return this.postRepository.update({ _id: postId }, updateData);
+    const updatedPost = await this.postRepository.update(
+      { _id: postId, userId, isDeleted: false },
+      updateData,
+    );
+    if (!updatedPost) {
+      throw new NotFoundException(postError.postNotFound);
+    }
+
+    return updatedPost;
   };
 
   softDelete = async (postId: string, userId: string) => {
     await this.getOwnedPost(postId, userId);
-    return this.postRepository.softDeleteById(postId);
+    const post = await this.postRepository.softDeleteById(postId, userId);
+    if (!post) {
+      throw new NotFoundException(postError.postNotFound);
+    }
+
+    return post;
   };
 
   private getOwnedPost = async (postId: string, userId: string) => {
