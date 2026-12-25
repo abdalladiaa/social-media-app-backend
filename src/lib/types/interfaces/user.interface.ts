@@ -1,5 +1,9 @@
 import type { Types } from "mongoose";
-import type { GenderEnum, ProviderEnum } from "../enum/user.enum.js";
+import type {
+  GenderEnum,
+  ProviderEnum,
+  RoleEnum,
+} from "../enum/user.enum.js";
 
 export interface IUser {
   firstName: string | undefined;
@@ -15,4 +19,6 @@ export interface IUser {
   provider?: ProviderEnum;
   followers?: (Types.ObjectId[] | string[]) | undefined;
   following?: (Types.ObjectId[] | string[]) | undefined;
+  deletedAt?: Date;
+  role?:RoleEnum
 }

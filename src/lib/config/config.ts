@@ -25,14 +25,15 @@ const config = {
     password: process.env.EMAIL_PASS || "",
   },
   aws: {
-    s3Region:process.env.S3_REGION as string,
+    s3Region: process.env.S3_REGION as string,
     s3BucketName: process.env.S3_BUCKET_NAME as string,
     s3AccessKey: process.env.S3_ACCESS_KEY as string,
     s3SecretKey: process.env.S3_SECRET_KEY as string,
   },
-  google:{
-    clientId:process.env.GOOGLE_CLIENT_ID as string
-  }
+  google: {
+    clientId: process.env.GOOGLE_CLIENT_ID as string,
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
+  },
 };
 
 export default config;

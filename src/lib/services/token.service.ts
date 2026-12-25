@@ -1,6 +1,6 @@
 import jwt from "jsonwebtoken";
 import type { Response } from "express";
-import authError from "../../modules/auth/auth.error.js";
+import authError from "../../modules/auth/errors/auth.error.js";
 import config from "../config/config.js";
 import { TokenTypeEnum } from "../types/enum/token.enum.js";
 import type { UserPayload } from "../types/interfaces/userPayload.interface.js";

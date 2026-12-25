@@ -1,6 +1,6 @@
 // import { OAuth2Client } from "google-auth-library";
 // import config from "../../lib/config/config.js";
-// import userError from "../../modules/user/user.error.js";
+// import userError from "../../modules/user/errors/user.error.js";
 // import { UnAuthorizedException } from "../../lib/error/exception.error.js";
 // import { logger } from "../../pkg/log/logger.js";
 

@@ -1,7 +1,12 @@
 import mongoose, { Types } from "mongoose";
-import { GenderEnum, ProviderEnum } from "../../lib/types/enum/user.enum.js";
+import {
+  GenderEnum,
+  ProviderEnum,
+  RoleEnum,
+} from "../../lib/types/enum/user.enum.js";
 import type { IUser } from "../../lib/types/interfaces/user.interface.js";
 import securityService from "../../lib/services/security.service.js";
+import { BadRequestException } from "../../lib/error/exception.error.js";
 
 const userSchema = new mongoose.Schema<IUser>(
   {
@@ -74,6 +79,14 @@ const userSchema = new mongoose.Schema<IUser>(
       type: [{ type: Types.ObjectId, ref: "User" }],
       default: [],
     },
+    deletedAt: {
+      type: Date,
+    },
+    role: {
+      type: Number,
+      enum: RoleEnum,
+      default: RoleEnum.USER,
+    },
   },
   {
     timestamps: true,
@@ -88,6 +101,20 @@ const userSchema = new mongoose.Schema<IUser>(
     toObject: { virtuals: true },
   },
 );
+
+userSchema.pre(/^find/, function (this: mongoose.Query<unknown, IUser>) {
+  this.where({ deletedAt: null });
+});
+
+userSchema.pre("validate", function () {
+  if (
+    this.provider === ProviderEnum.GOOGLE &&
+    this.password !== undefined &&
+    this.password !== null
+  ) {
+    throw new BadRequestException("Google users cannot have a password");
+  }
+});
 
 userSchema.pre("save", async function () {
   const isPasswordModified = this.isModified("password");

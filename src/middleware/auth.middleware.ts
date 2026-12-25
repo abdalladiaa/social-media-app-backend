@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction } from "express";
 import { TokenTypeEnum } from "../lib/types/enum/token.enum.js";
 import tokenServices from "../lib/services/token.service.js";
-import authError from "../modules/auth/auth.error.js";
+import authError from "../modules/auth/errors/auth.error.js";
 import { userRevokeTokenKey } from "../utils/cache/userRevokeTokenKey.js";
 import cacheClient from "../lib/cache/init.js";
 import {

@@ -4,7 +4,7 @@ import config from "../config/config.js";
 import { GoogleToken, OAuth2Client } from "google-auth-library";
 import { logger } from "../../pkg/log/logger.js";
 import { UnAuthorizedException } from "../error/exception.error.js";
-import userError from "../../modules/user/user.error.js";
+import userError from "../../modules/user/errors/user.error.js";
 
 export const client = new OAuth2Client(config.google.clientId);
 
