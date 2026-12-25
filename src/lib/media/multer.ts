@@ -6,14 +6,11 @@ export function uploadFile(allowedTypes: string | string[]) {
 
   return multer({
     storage: memoryStorage(),
+    limits: { fileSize: 5 * 1024 * 1024, files: 1 },
     fileFilter: (req, file, cb) => {
       if (!allowedTypes.includes(file.mimetype)) {
         return cb(
-          new AppError(
-            `Only ${allowedTypes.join(", ")} files are allowed`,
-            400,
-          ) as unknown as null,
-          false,
+          new AppError(`Only ${allowedTypes.join(", ")} files are allowed`, 400),
         );
       }
       cb(null, true);

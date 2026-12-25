@@ -7,11 +7,14 @@ import type { UserRepository } from "../../user/repositories/user.repo.js";
 import type {
   LoginDto,
   RegisterDto,
+  ResetPasswordDto,
   VerifyAccountDto,
 } from "../dto/auth.dto.js";
+import { emailOTPExpiresIn } from "../../../lib/constants/constants.js";
 import { generateRandomUUID } from "../../../utils/random/random.js";
 import type { TokenServices } from "../../../lib/services/token.service.js";
 import { TokenTypeEnum } from "../../../lib/types/enum/token.enum.js";
+import { OtpPurposeEnum } from "../../../lib/types/enum/otp-purpose.enum.js";
 import type { UserPayload } from "../../../lib/types/interfaces/userPayload.interface.js";
 import type { IUser } from "../../../lib/types/interfaces/user.interface.js";
 import authError from "../errors/auth.error.js";
@@ -20,6 +23,7 @@ import {
   ConflictException,
   ForbiddenException,
   NotFoundException,
+  TooManyRequestsException,
   UnAuthorizedException,
 } from "../../../lib/error/exception.error.js";
 import { inject, injectable } from "tsyringe";
@@ -83,18 +87,18 @@ export class AuthService {
     if (userExist.isVerified)
       throw new ConflictException(userError.emailAlreadyVerified);
 
-    const otpExist = await this.otpService.getOtpByEmail(email);
-
-    if (!otpExist) throw new BadRequestException(userError.otpExpired);
-
-    if (otpExist !== String(code))
-      throw new BadRequestException(userError.invalidOtp);
+    await this.verifyOtp(email, OtpPurposeEnum.EMAIL_VERIFICATION, code);
 
     const user = await this.userRepository.updateByEmail(email, {
       isVerified: true,
     });
 
-    if (user) await this.otpService.deleteOtpByEmail(user.email);
+    if (user) {
+      await this.otpService.deleteOtpByEmail(
+        user.email,
+        OtpPurposeEnum.EMAIL_VERIFICATION,
+      );
+    }
   }
 
   async sendOtp(email: string) {
@@ -120,7 +124,8 @@ export class AuthService {
     const userExist = await this.userRepository.findByEmail(email, {
       password: 1,
     });
-    if (!userExist) throw new NotFoundException(userError.userNotFound);
+    if (!userExist)
+      throw new UnAuthorizedException(userError.invalidCredentials);
 
     if (userExist.isVerified === false)
       throw new ForbiddenException(userError.emailNotVerified);
@@ -140,11 +145,7 @@ export class AuthService {
       userExist.password,
     );
     if (!matchPassword)
-      throw new UnAuthorizedException(userError.passwordIncorrect);
-
-    if (userExist.phone) {
-      userExist.phone = this.securityService.decrypt(userExist?.phone);
-    }
+      throw new UnAuthorizedException(userError.invalidCredentials);
 
     if (userExist.twoStepVerificationEnabled) {
       const code = await this.otpService.generateOtp();
@@ -152,7 +153,13 @@ export class AuthService {
         { email, code },
         { emailType: OtpSendEmailEnum.TWO_STEP_VERIFICATION },
       );
-      return;
+
+      const tempToken = this.tokenService.generateToken(
+        this.getPayload(userExist, generateRandomUUID()),
+        TokenTypeEnum.TWO_FACTOR_TOKEN,
+      );
+
+      return { twoStepRequired: true as const, tempToken };
     }
 
     const jti = generateRandomUUID();
@@ -171,26 +178,79 @@ export class AuthService {
   }
 
   async rotateToken(payload: UserPayload) {
-    const { iat, exp, ...user } = payload;
+    const user = await this.userRepository.findById(payload.id);
+    if (!user) throw new UnAuthorizedException(authError.unauthorized);
 
-    const refreshExpiresIn = this.tokenService.getTokenTTL(exp!);
+    await this.revokeToken(payload);
 
-    if (refreshExpiresIn <= 0) {
-      throw new UnAuthorizedException(authError.expiredRefreshToken);
+    const userPayload = this.getPayload(user, generateRandomUUID());
+
+    return {
+      accessToken: this.tokenService.generateToken(
+        userPayload,
+        TokenTypeEnum.ACCESS_TOKEN,
+      ),
+      refreshToken: this.tokenService.generateToken(
+        userPayload,
+        TokenTypeEnum.REFRESH_TOKEN,
+      ),
+    };
+  }
+
+  async verifyTwoStep(payload: UserPayload, code: string) {
+    const user = await this.userRepository.findById(payload.id);
+    if (!user) throw new NotFoundException(userError.userNotFound);
+    if (!user.twoStepVerificationEnabled) {
+      throw new BadRequestException(userError.invalidOtp);
     }
 
-    const accessToken = this.tokenService.generateToken(
-      user,
-      TokenTypeEnum.ACCESS_TOKEN,
+    await this.verifyOtp(
+      payload.email,
+      OtpPurposeEnum.TWO_FACTOR_AUTHENTICATION,
+      code,
+    );
+    await this.otpService.deleteOtpByEmail(
+      payload.email,
+      OtpPurposeEnum.TWO_FACTOR_AUTHENTICATION,
     );
 
-    const refreshToken = this.tokenService.generateToken(
-      user,
-      TokenTypeEnum.REFRESH_TOKEN,
-      refreshExpiresIn,
-    );
+    const userPayload = this.getPayload(user, generateRandomUUID());
+    return {
+      accessToken: this.tokenService.generateToken(
+        userPayload,
+        TokenTypeEnum.ACCESS_TOKEN,
+      ),
+      refreshToken: this.tokenService.generateToken(
+        userPayload,
+        TokenTypeEnum.REFRESH_TOKEN,
+      ),
+    };
+  }
 
-    return { accessToken, refreshToken };
+  async forgotPassword(email: string) {
+    const user = await this.userRepository.findByEmail(email);
+    if (!user || user.provider === ProviderEnum.GOOGLE) return;
+
+    const code = await this.otpService.generateOtp();
+    await this.otpService.createOtp(
+      { email: user.email, code },
+      { emailType: OtpSendEmailEnum.RESET_PASSWORD },
+    );
+  }
+
+  async resetPassword(dto: ResetPasswordDto) {
+    const { email, code, password } = dto;
+    await this.verifyOtp(email, OtpPurposeEnum.PASSWORD_RESET, code);
+
+    const user = await this.userRepository.findByEmail(email, { password: 1 });
+    if (!user) throw new BadRequestException(userError.invalidOtp);
+
+    user.password = password;
+    await user.save();
+    await this.otpService.deleteOtpByEmail(
+      email,
+      OtpPurposeEnum.PASSWORD_RESET,
+    );
   }
 
   async logInWithGoogle(idToken: string) {
@@ -268,5 +328,29 @@ export class AuthService {
     if (!deletedUser) throw new NotFoundException(userError.userNotFound);
 
     await this.revokeToken(user);
+  }
+
+  private async verifyOtp(
+    email: string,
+    purpose: OtpPurposeEnum,
+    code: string | number,
+  ) {
+    const attemptsKey = this.otpService.getAttemptsKey(purpose, email);
+    const attempts = Number(await this.cacheProvider.get(attemptsKey)) || 0;
+
+    if (attempts >= 5) {
+      throw new TooManyRequestsException(
+        "Too many wrong OTP attempts, request a new code later",
+      );
+    }
+
+    const otp = await this.otpService.getOtpByEmail(email, purpose);
+    if (!otp) throw new BadRequestException(userError.otpExpired);
+    if (otp !== String(code)) {
+      await this.cacheProvider.set(attemptsKey, attempts + 1, emailOTPExpiresIn);
+      throw new BadRequestException(userError.invalidOtp);
+    }
+
+    await this.cacheProvider.del(attemptsKey);
   }
 }

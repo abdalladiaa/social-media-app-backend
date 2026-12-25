@@ -4,11 +4,14 @@ import { TokenTypeEnum } from "../../../lib/types/enum/token.enum.js";
 import container from "../../../lib/di/container.js";
 import { CONTAINER_TOKENS } from "../../../lib/constants/di-tokens.constants.js";
 import {
+  forgotPasswordDtoSchema,
   loginDtoSchema,
   logInWithGoogleDtoSchema,
   registerDtoSchema,
+  resetPasswordDtoSchema,
   sendOtpDtoSchema,
   verifyAccountDtoSchema,
+  verifyTwoStepDtoSchema,
 } from "../dto/auth.dto.js";
 import type { AuthController } from "../controllers/auth.controller.js";
 import { validateDto } from "../../../middleware/validation.middleware.js";
@@ -34,9 +37,25 @@ authRouter.post(
   authController.sendOtp,
 );
 authRouter.post(
+  "/forgot-password",
+  validateDto(forgotPasswordDtoSchema, "body"),
+  authController.forgotPassword,
+);
+authRouter.patch(
+  "/reset-password",
+  validateDto(resetPasswordDtoSchema, "body"),
+  authController.resetPassword,
+);
+authRouter.post(
   "/login",
   validateDto(loginDtoSchema, "body"),
   authController.login,
+);
+authRouter.post(
+  "/verify-2fa",
+  auth(TokenTypeEnum.TWO_FACTOR_TOKEN),
+  validateDto(verifyTwoStepDtoSchema, "body"),
+  authController.verifyTwoStep,
 );
 authRouter.post(
   "/rotate-token",

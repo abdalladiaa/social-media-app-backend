@@ -56,17 +56,69 @@ export class AuthController {
     }
   };
 
+  forgotPassword = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      await this.authService.forgotPassword(req.body.email);
+      successResponse({
+        res,
+        message: "If the email exists, a code was sent",
+      });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  resetPassword = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      await this.authService.resetPassword(req.body);
+      successResponse({ res, message: "Password updated successfully" });
+    } catch (err) {
+      next(err);
+    }
+  };
+
   login = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const tokens = await this.authService.login(req.body);
-
-      if (!tokens) {
+      const result = await this.authService.login(req.body);
+      if ("twoStepRequired" in result) {
         successResponse({
           res,
           message: "OTP sent successfully",
+          data: { twoStepRequired: true, tempToken: result.tempToken },
         });
         return;
       }
+
+      this.tokenService.saveTokenInCookie(
+        res,
+        result.accessToken,
+        TokenTypeEnum.ACCESS_TOKEN,
+      );
+      this.tokenService.saveTokenInCookie(
+        res,
+        result.refreshToken,
+        TokenTypeEnum.REFRESH_TOKEN,
+      );
+
+      successResponse({
+        res,
+        message: "user login successfully",
+        data: {
+          accessToken: result.accessToken,
+          refreshToken: result.refreshToken,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  verifyTwoStep = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const tokens = await this.authService.verifyTwoStep(
+        req.user as UserPayload,
+        req.body.code,
+      );
 
       this.tokenService.saveTokenInCookie(
         res,
@@ -81,11 +133,8 @@ export class AuthController {
 
       successResponse({
         res,
-        message: "user login successfully",
-        data: {
-          accessToken: tokens.accessToken,
-          refreshToken: tokens.refreshToken,
-        },
+        status: 200,
+        data: { accessToken: tokens.accessToken },
       });
     } catch (err) {
       next(err);

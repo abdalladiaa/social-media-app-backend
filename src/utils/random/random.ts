@@ -1,3 +1,3 @@
-export const generateRandomUUID = ()=>{
-    return crypto.randomUUID()
-}
+import { randomUUID } from "node:crypto";
+
+export const generateRandomUUID = () => randomUUID();

@@ -20,27 +20,28 @@ export class TokenServices {
     tokenType = TokenTypeEnum.ACCESS_TOKEN,
     expiresIn = this.getTokenExpiresIn(tokenType),
   ) {
-    const isAccessToken = tokenType === TokenTypeEnum.ACCESS_TOKEN;
     return jwt.sign(
       {
-        ...payload as object,
+        ...(payload as object),
         type: tokenType,
       },
-      isAccessToken ? config.jwt.accessSecret : config.jwt.refreshSecret,
+      this.getTokenSecret(tokenType),
       { expiresIn },
     );
   }
 
   getTokenExpiresIn(tokenType = TokenTypeEnum.ACCESS_TOKEN) {
-    return tokenType === TokenTypeEnum.ACCESS_TOKEN
-      ? config.jwt.accessExpiresIn
-      : config.jwt.refreshExpiresIn;
+    if (tokenType === TokenTypeEnum.REFRESH_TOKEN) {
+      return config.jwt.refreshExpiresIn;
+    }
+    if (tokenType === TokenTypeEnum.TWO_FACTOR_TOKEN) return 300;
+    return config.jwt.accessExpiresIn;
   }
 
   getTokenSecret(tokenType = TokenTypeEnum.ACCESS_TOKEN) {
-    return tokenType === TokenTypeEnum.ACCESS_TOKEN
-      ? config.jwt.accessSecret
-      : config.jwt.refreshSecret;
+    return tokenType === TokenTypeEnum.REFRESH_TOKEN
+      ? config.jwt.refreshSecret
+      : config.jwt.accessSecret;
   }
 
   getTokenTTL(exp: number) {

@@ -1,4 +1,5 @@
 import { EventEmitter } from "node:events";
+import { logger } from "../../pkg/log/logger.js";
 import { nodeMailerProvider } from "./init.js";
 
 interface ISendEmailOptions {
@@ -9,6 +10,16 @@ interface ISendEmailOptions {
 
 export const sendEmailEvent = new EventEmitter();
 
-sendEmailEvent.on("send-email", async ({ to, subject, html }: ISendEmailOptions) => {
-    await nodeMailerProvider.send(to, subject, html);
-});
+sendEmailEvent.on(
+  "send-email",
+  async ({ to, subject, html }: ISendEmailOptions) => {
+    try {
+      await nodeMailerProvider.send(to, subject, html);
+    } catch (err) {
+      logger.error("Email send failed", {
+        to,
+        reason: err instanceof Error ? err.message : String(err),
+      });
+    }
+  },
+);

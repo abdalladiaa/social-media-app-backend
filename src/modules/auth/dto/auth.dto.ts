@@ -11,7 +11,7 @@ const emailSchema = z
 export const registerDtoSchema = z.object({
   firstName: z.string().trim().min(3).max(20),
   lastName: z.string().trim().min(3).max(20),
-  password: z.string().min(1, { error: "Password is required" }),
+  password: z.string().min(4).max(20).trim(),
   gender: z.enum(GenderEnum).optional(),
   phone: phoneNumberValidate.optional(),
   email: emailSchema,
@@ -24,6 +24,15 @@ export const verifyAccountDtoSchema = z.object({
     z.number().int().min(100000).max(999999).transform(String),
   ]),
 });
+
+export const verifyTwoStepDtoSchema = z
+  .object({
+    code: z.union([
+      z.string().trim().regex(/^\d{6}$/, { error: "Invalid OTP" }),
+      z.number().int().min(100000).max(999999).transform(String),
+    ]),
+  })
+  .strict();
 
 export const sendOtpDtoSchema = z.object({
   email: emailSchema,
@@ -38,8 +47,27 @@ export const logInWithGoogleDtoSchema = z.object({
   idToken: z.string(),
 });
 
+export const forgotPasswordDtoSchema = z
+  .object({
+    email: emailSchema,
+  })
+  .strict();
+
+export const resetPasswordDtoSchema = z
+  .object({
+    email: emailSchema,
+    code: z.union([
+      z.string().trim().regex(/^\d{6}$/, { error: "Invalid OTP" }),
+      z.number().int().min(100000).max(999999).transform(String),
+    ]),
+    password: z.string().min(4).max(20).trim(),
+  })
+  .strict();
+
 export type RegisterDto = z.infer<typeof registerDtoSchema>;
 export type VerifyAccountDto = z.infer<typeof verifyAccountDtoSchema>;
+export type VerifyTwoStepDto = z.infer<typeof verifyTwoStepDtoSchema>;
 export type SendOtpDto = z.infer<typeof sendOtpDtoSchema>;
 export type LoginDto = z.infer<typeof loginDtoSchema>;
 export type logInWithGoogleDto = z.infer<typeof logInWithGoogleDtoSchema>
+export type ResetPasswordDto = z.infer<typeof resetPasswordDtoSchema>;
