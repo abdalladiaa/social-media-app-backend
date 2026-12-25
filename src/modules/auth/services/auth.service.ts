@@ -10,7 +10,6 @@ import type {
   ResetPasswordDto,
   VerifyAccountDto,
 } from "../dto/auth.dto.js";
-import { emailOTPExpiresIn } from "../../../lib/constants/constants.js";
 import { generateRandomUUID } from "../../../utils/random/random.js";
 import type { TokenServices } from "../../../lib/services/token.service.js";
 import { TokenTypeEnum } from "../../../lib/types/enum/token.enum.js";
@@ -23,7 +22,6 @@ import {
   ConflictException,
   ForbiddenException,
   NotFoundException,
-  TooManyRequestsException,
   UnAuthorizedException,
 } from "../../../lib/error/exception.error.js";
 import { inject, injectable } from "tsyringe";
@@ -87,7 +85,11 @@ export class AuthService {
     if (userExist.isVerified)
       throw new ConflictException(userError.emailAlreadyVerified);
 
-    await this.verifyOtp(email, OtpPurposeEnum.EMAIL_VERIFICATION, code);
+    await this.otpService.verifyOtp(
+      email,
+      OtpPurposeEnum.EMAIL_VERIFICATION,
+      code,
+    );
 
     const user = await this.userRepository.updateByEmail(email, {
       isVerified: true,
@@ -204,7 +206,7 @@ export class AuthService {
       throw new BadRequestException(userError.invalidOtp);
     }
 
-    await this.verifyOtp(
+    await this.otpService.verifyOtp(
       payload.email,
       OtpPurposeEnum.TWO_FACTOR_AUTHENTICATION,
       code,
@@ -240,7 +242,11 @@ export class AuthService {
 
   async resetPassword(dto: ResetPasswordDto) {
     const { email, code, password } = dto;
-    await this.verifyOtp(email, OtpPurposeEnum.PASSWORD_RESET, code);
+    await this.otpService.verifyOtp(
+      email,
+      OtpPurposeEnum.PASSWORD_RESET,
+      code,
+    );
 
     const user = await this.userRepository.findByEmail(email, { password: 1 });
     if (!user) throw new BadRequestException(userError.invalidOtp);
@@ -330,27 +336,4 @@ export class AuthService {
     await this.revokeToken(user);
   }
 
-  private async verifyOtp(
-    email: string,
-    purpose: OtpPurposeEnum,
-    code: string | number,
-  ) {
-    const attemptsKey = this.otpService.getAttemptsKey(purpose, email);
-    const attempts = Number(await this.cacheProvider.get(attemptsKey)) || 0;
-
-    if (attempts >= 5) {
-      throw new TooManyRequestsException(
-        "Too many wrong OTP attempts, request a new code later",
-      );
-    }
-
-    const otp = await this.otpService.getOtpByEmail(email, purpose);
-    if (!otp) throw new BadRequestException(userError.otpExpired);
-    if (otp !== String(code)) {
-      await this.cacheProvider.set(attemptsKey, attempts + 1, emailOTPExpiresIn);
-      throw new BadRequestException(userError.invalidOtp);
-    }
-
-    await this.cacheProvider.del(attemptsKey);
-  }
 }

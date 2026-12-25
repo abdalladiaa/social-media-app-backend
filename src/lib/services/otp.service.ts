@@ -3,6 +3,10 @@ import cacheClient from "../cache/init.js";
 import { emailOTPExpiresIn } from "../constants/constants.js";
 import { OtpSendEmailEnum } from "../types/enum/send-email.enum.js";
 import { OtpPurposeEnum } from "../types/enum/otp-purpose.enum.js";
+import {
+  BadRequestException,
+  TooManyRequestsException,
+} from "../error/exception.error.js";
 import { sendEmailEvent } from "../notification/mail.js";
 import { getEmailTemplate } from "../../utils/email/get-email-template.js";
 
@@ -68,11 +72,35 @@ export class OtpService {
     return cacheClient.del(this.getOtpKey(email, purpose));
   }
 
+  async verifyOtp(
+    email: string,
+    purpose: OtpPurposeEnum,
+    code: string | number,
+  ) {
+    const attemptsKey = this.getAttemptsKey(purpose, email);
+    const attempts = Number(await cacheClient.get(attemptsKey)) || 0;
+
+    if (attempts >= 5) {
+      throw new TooManyRequestsException(
+        "Too many wrong OTP attempts, request a new code later",
+      );
+    }
+
+    const otp = await this.getOtpByEmail(email, purpose);
+    if (!otp) throw new BadRequestException("OTP has expired");
+    if (otp !== String(code)) {
+      await cacheClient.set(attemptsKey, attempts + 1, emailOTPExpiresIn);
+      throw new BadRequestException("Invalid OTP");
+    }
+
+    await cacheClient.del(attemptsKey);
+  }
+
   private getOtpKey(email: string, purpose: OtpPurposeEnum) {
     return `OTP:${purpose}:${email}`;
   }
 
-  getAttemptsKey(purpose: OtpPurposeEnum, email: string) {
+  private getAttemptsKey(purpose: OtpPurposeEnum, email: string) {
     return `OTP:Attempts:${purpose}:${email}`;
   }
 }
