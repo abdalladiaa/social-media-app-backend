@@ -5,10 +5,21 @@ import {
   phoneNumberValidate,
 } from "../../../lib/validation/validators.js";
 import { GenderEnum } from "../../../lib/types/enum/user.enum.js";
+import { UploadMimeTypes } from "../../../lib/constants/file.constants.js";
 
 export const uploadProfilePictureDtoSchema = z.object({
   userId: objectIdValidate,
 });
+
+export const generatePreSignedUploadProfileDtoSchema = z
+  .object({
+    contentType: z.string().refine(
+      (contentType) => UploadMimeTypes.PROFILE_IMAGE.includes(contentType),
+      "Unsupported profile picture type",
+    ),
+    originalname: z.string().trim().min(1).max(255),
+  })
+  .strict();
 
 export const updateUserProfile = z
   .object({
@@ -31,5 +42,9 @@ export type UploadProfilePictureDto = z.infer<
   typeof uploadProfilePictureDtoSchema
 > &
   MulterFileType;
+
+export type GeneratePreSignedUploadProfileDto = z.infer<
+  typeof generatePreSignedUploadProfileDtoSchema
+>;
 
 export type updateUserProfileDto = z.infer<typeof updateUserProfile>;

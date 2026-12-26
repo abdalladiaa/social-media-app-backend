@@ -6,4 +6,16 @@ export interface ICloudProvider {
   deleteFile(key: string): Promise<void>;
 
   getFile(key: string): Promise<GetObjectCommandOutput>;
+
+  uploadSignedUrl({
+    path,
+    fileName,
+    contentType,
+  }: {
+    path: string;
+    fileName: string;
+    contentType: string;
+  }): Promise<string>;
+
+  getSignedUrl(key: string): Promise<string>;
 }

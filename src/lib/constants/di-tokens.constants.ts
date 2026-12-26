@@ -4,6 +4,7 @@ export const CONTAINER_TOKENS = {
     authService: Symbol("AuthService"),
     postService: Symbol("PostService"),
     commentService: Symbol("CommentService"),
+    multerService: Symbol("MulterService"),
   },
 
   controllers: {

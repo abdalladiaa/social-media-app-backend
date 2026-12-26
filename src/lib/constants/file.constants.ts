@@ -14,6 +14,7 @@ export const UploadMimeTypes = {
     "image/jpeg",
     "image/png",
     "image/webp",
+    "image/heic"
   ],
   DOCUMENT: ["application/pdf"],
 };

@@ -3,28 +3,47 @@ import type { UserController } from "../controllers/user.controller.js";
 import { auth } from "../../../middleware/auth.middleware.js";
 
 import { UploadMimeTypes } from "../../../lib/constants/file.constants.js";
-import { UploadSingle } from "../../../lib/media/multer.js";
+import type { MulterService } from "../../../lib/media/multer.js";
 import {
   fileValidationMiddleware,
   validateDto,
 } from "../../../middleware/validation.middleware.js";
-import { container } from "tsyringe";
+import container from "../../../lib/di/container.js";
 import { CONTAINER_TOKENS } from "../../../lib/constants/di-tokens.constants.js";
-import { followAndUnfollow, searchUserDto, updateUserProfile } from "../dto/user.dto.js";
+import {
+  followAndUnfollow,
+  generatePreSignedUploadProfileDtoSchema,
+  searchUserDto,
+  updateUserProfile,
+} from "../dto/user.dto.js";
 
 const userRouter = Router();
 
 const userController = container.resolve<UserController>(
   CONTAINER_TOKENS.controllers.userController,
 );
+const multerService = container.resolve<MulterService>(
+  CONTAINER_TOKENS.services.multerService,
+);
 
 userRouter.get("/get-profile", auth(), userController.getProfile);
 userRouter.patch(
   "/upload-profile-pic",
   auth(),
-  UploadSingle("pp", UploadMimeTypes.PROFILE_IMAGE),
+  multerService.uploadSingle("pp", UploadMimeTypes.PROFILE_IMAGE),
   fileValidationMiddleware(UploadMimeTypes.PROFILE_IMAGE),
   userController.uploadProfilePicture,
+);
+userRouter.post(
+  "/upload-profile-pic/presigned-url",
+  auth(),
+  validateDto(generatePreSignedUploadProfileDtoSchema, "body"),
+  userController.generatePreSignedUploadProfile,
+);
+userRouter.get(
+  "/profile-pic/presigned-url",
+  auth(),
+  userController.getProfilePicPresigned,
 );
 userRouter.patch(
   "/update-profile",

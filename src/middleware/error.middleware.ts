@@ -9,7 +9,7 @@ export default function errorMiddleWare(
   next: NextFunction,
 ) {
   logger.error(err.message, { stack: err.stack });
-  if (err.isOperational) {
+  if (err.isOperational && err.statusCode) {
     return res.status(err.statusCode).json({
       success: false,
       message: err.message,

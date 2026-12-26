@@ -6,6 +6,8 @@ import {
   S3Client,
   type GetObjectCommandOutput,
 } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { resolve } from "node:path";
 
 interface S3Configs {
   region: string;
@@ -30,14 +32,25 @@ export class S3CloudProvider implements ICloudProvider {
   }
 
   async uploadFile(file: Express.Multer.File, path: string): Promise<string> {
+    if (!file) {
+      throw new Error("File is missing");
+    }
+
+    if (!file.mimetype || !file.buffer) {
+      throw new Error("Mimetype or buffer is missing");
+    }
+
+    const key = this._getAssetKey({ path, fileName: file.originalname });
+
     const command = new PutObjectCommand({
       Bucket: this.bucketName,
+      Key: key,
       Body: file.buffer,
       ContentType: file.mimetype,
-      Key: `${path}/${file.originalname}`,
     });
+
     await this.client.send(command);
-    return command.input.Key as string;
+    return key;
   }
 
   async deleteFile(key: string): Promise<void> {
@@ -54,5 +67,47 @@ export class S3CloudProvider implements ICloudProvider {
       Key: key,
     });
     return await this.client.send(command);
+  }
+
+  async uploadSignedUrl({
+    path,
+    fileName,
+    contentType,
+  }: {
+    path: string;
+    fileName: string;
+    contentType: string;
+  }): Promise<string> {
+    const key = this._getAssetKey({ path, fileName });
+    const command = new PutObjectCommand({
+      Key: key,
+      Bucket: this.bucketName,
+      ContentType: contentType,
+    });
+
+    const url = await getSignedUrl(this.client, command, {
+      expiresIn: 90,
+    });
+
+    return url;
+  }
+
+  async getSignedUrl(key: string) {
+    const command = new GetObjectCommand({
+      Bucket: this.bucketName,
+      Key: key,
+    });
+    if (!command.input.Key) {
+      throw new Error("Getting failed");
+    }
+    const url = await getSignedUrl(this.client, command, {
+      expiresIn: 90,
+    });
+
+    return url;
+  }
+
+  private _getAssetKey({ path, fileName }: { path: string; fileName: string }) {
+    return `${path}/${fileName}`;
   }
 }

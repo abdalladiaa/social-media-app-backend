@@ -41,6 +41,50 @@ export class UserController {
     }
   };
 
+  generatePreSignedUploadProfile = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ) => {
+    try {
+      const user = req.user;
+      const url = await this.userService.generatePreSignedUploadProfile(
+        req.body,
+        user!,
+      );
+
+      successResponse({
+        res,
+        data: url,
+        message: "Profile picture upload URL generated successfully",
+        status: 200,
+      });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  getProfilePicPresigned = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ) => {
+    try {
+      const url = await this.userService.getProfilePicPresigned(
+        req.user?.id as string,
+      );
+
+      successResponse({
+        res,
+        data: url,
+        message: "Profile picture URL generated successfully",
+        status: 200,
+      });
+    } catch (err) {
+      next(err);
+    }
+  };
+
   updateUserProfile = async (
     req: Request,
     res: Response,
@@ -101,15 +145,20 @@ export class UserController {
   };
 
   suggestionUsers = async (req: Request, res: Response, next: NextFunction) => {
-    const limit = Number(req.query?.limit);
-    const page = Number(req.query?.page);
-    const userId = req.user?.id as string
+    try {
+      const { page, limit } = req.query as unknown as {
+        page: number;
+        limit: number;
+      };
+      const users = await this.userService.suggestionUsers(
+        req.user?.id as string,
+        page,
+        limit,
+      );
 
-    const users = await this.userService.suggestionUsers(userId , page, limit);
-
-    successResponse({
-      res,
-      data: users,
-    });
+      successResponse({ res, data: users });
+    } catch (err) {
+      next(err);
+    }
   };
 }

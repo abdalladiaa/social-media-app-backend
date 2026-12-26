@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { auth } from "../../../middleware/auth.middleware.js";
 import { UploadMimeTypes } from "../../../lib/constants/file.constants.js";
-import { UploadSingle } from "../../../lib/media/multer.js";
+import type { MulterService } from "../../../lib/media/multer.js";
 import {
   fileValidationMiddleware,
   validateDto,
@@ -19,11 +19,14 @@ const postRouter = Router();
 const postController = container.resolve<PostController>(
   CONTAINER_TOKENS.controllers.postController,
 );
+const multerService = container.resolve<MulterService>(
+  CONTAINER_TOKENS.services.multerService,
+);
 
 postRouter.post(
   "/",
   auth(),
-  UploadSingle("file", UploadMimeTypes.PROFILE_IMAGE),
+  multerService.uploadSingle("file", UploadMimeTypes.PROFILE_IMAGE),
   fileValidationMiddleware(UploadMimeTypes.PROFILE_IMAGE, false),
   validateDto(createPostDtoSchema),
   postController.createPost,
@@ -39,7 +42,7 @@ postRouter.patch(
   "/:postId",
   auth(),
   validateDto(postIdParamsSchema, "params"),
-  UploadSingle("file", UploadMimeTypes.PROFILE_IMAGE),
+  multerService.uploadSingle("file", UploadMimeTypes.PROFILE_IMAGE),
   fileValidationMiddleware(UploadMimeTypes.PROFILE_IMAGE, false),
   validateDto(updatePostDtoSchema),
   postController.updatePost,

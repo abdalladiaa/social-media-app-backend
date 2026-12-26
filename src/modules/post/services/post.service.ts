@@ -10,6 +10,7 @@ import type { PostRepository } from "../repositories/post.repo.js";
 import type { ICloudProvider } from "../../../lib/types/interfaces/cloud.interface.js";
 import type { CreatePostDto, UpdatePostDto } from "../dto/post.dto.js";
 import postError from "../errors/post.error.js";
+import { S3_PATHS } from "../../../lib/s3-paths/s3.paths.js";
 
 @injectable()
 export class PostService {
@@ -24,7 +25,7 @@ export class PostService {
     const { content, userId, file } = createPostDto;
 
     const attachmentPath = file
-      ? await this.cloudProvider.uploadFile(file, `/posts/${userId}`)
+      ? await this.cloudProvider.uploadFile(file, S3_PATHS.post(userId))
       : undefined;
 
     const post = await this.postRepository.create({
@@ -65,7 +66,7 @@ export class PostService {
     if (file) {
       updateData.attachmentPath = await this.cloudProvider.uploadFile(
         file,
-        `/posts/${userId}`,
+        S3_PATHS.post(userId),
       );
     }
 

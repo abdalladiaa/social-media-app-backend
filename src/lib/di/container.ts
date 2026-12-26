@@ -17,6 +17,7 @@ import  { firebaseProvider, nodeMailerProvider } from "../notification/init.js";
 import otpService from "../services/otp.service.js";
 import securityService from "../services/security.service.js";
 import tokenService from "../services/token.service.js";
+import { MulterService } from "../media/multer.js";
 
 
 // services
@@ -24,6 +25,7 @@ container.registerSingleton(CONTAINER_TOKENS.services.userService ,UserService)
 container.registerSingleton(CONTAINER_TOKENS.services.authService ,AuthService)
 container.registerSingleton(CONTAINER_TOKENS.services.postService, PostService)
 container.registerSingleton(CONTAINER_TOKENS.services.commentService, CommentService)
+container.registerSingleton(CONTAINER_TOKENS.services.multerService, MulterService)
 
 // controllers
 container.registerSingleton(CONTAINER_TOKENS.controllers.userController, UserController)

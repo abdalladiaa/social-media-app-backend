@@ -2,6 +2,7 @@ import type { ICloudProvider } from "../../../lib/types/interfaces/cloud.interfa
 import type {
   updateUserProfile,
   updateUserProfileDto,
+  GeneratePreSignedUploadProfileDto,
   UploadProfilePictureDto,
 } from "../dto/user.dto.js";
 import {
@@ -12,6 +13,8 @@ import userError from "../errors/user.error.js";
 import { inject, injectable } from "tsyringe";
 import { CONTAINER_TOKENS } from "../../../lib/constants/di-tokens.constants.js";
 import type { UserRepository } from "../repositories/user.repo.js";
+import type { UserPayload } from "../../../lib/types/interfaces/userPayload.interface.js";
+import { S3_PATHS } from "../../../lib/s3-paths/s3.paths.js";
 
 @injectable()
 export class UserService {
@@ -33,8 +36,50 @@ export class UserService {
     uploadProfilePictureDto: UploadProfilePictureDto,
   ) => {
     const { file, userId } = uploadProfilePictureDto;
-    const key = await this.cloudProvider.uploadFile(file, `/users/${userId}`);
-    this.userRepository.update({ _id: userId }, { profilePicture: key });
+    const user = await this.userRepository.findById(userId);
+    if (!user) throw new NotFoundException(userError.userNotFound);
+
+    const oldPicture = user.profilePicture;
+    const key = await this.cloudProvider.uploadFile(
+      file,
+      S3_PATHS.userProfilePicture(userId),
+    );
+    const updatedUser = await this.userRepository.update(
+      { _id: userId },
+      { profilePicture: key },
+    );
+    if (!updatedUser) throw new NotFoundException(userError.userNotFound);
+
+    if (oldPicture && oldPicture !== key) {
+      await this.cloudProvider.deleteFile(oldPicture);
+    }
+
+    return updatedUser;
+  };
+
+  generatePreSignedUploadProfile = async (
+    fileData: GeneratePreSignedUploadProfileDto,
+    user: UserPayload,
+  ) => {
+    const { contentType, originalname } = fileData;
+
+    return this.cloudProvider.uploadSignedUrl({
+      fileName: originalname,
+      path: S3_PATHS.userProfilePicture(String(user.id)),
+      contentType,
+    });
+  };
+
+  getProfilePicPresigned = async (userId: string) => {
+    const user = await this.userRepository.findById(userId, {
+      profilePicture: 1,
+    });
+    if (!user) throw new NotFoundException(userError.userNotFound);
+    if (!user.profilePicture) {
+      throw new NotFoundException("Profile picture not found");
+    }
+
+    return this.cloudProvider.getSignedUrl(user.profilePicture);
   };
 
   updateUserProfile = async (
@@ -82,14 +127,9 @@ export class UserService {
   }
 
   async search(userId: string) {
-    if (!userId) {
-      throw new NotFoundException("Please add user id in params");
-    }
-
-    const user = this.userRepository.findById(userId, {
+    const user = await this.userRepository.findById(userId, {
       firstName: 1,
       lastName: 1,
-      email: 1,
       profilePicture: 1,
     });
     if (!user) throw new NotFoundException(userError.userNotFound);
@@ -97,11 +137,7 @@ export class UserService {
     return user;
   }
 
-  async suggestionUsers(userId:string ,page?:number , limit?:number){
-    const users = await this.userRepository.getSuggestion(userId , page , limit)
-    console.log({users});
-    
-
-    return users
+  async suggestionUsers(userId: string, page = 1, limit = 10) {
+    return this.userRepository.getSuggestion(userId, page, limit);
   }
 }
