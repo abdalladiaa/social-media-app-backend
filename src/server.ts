@@ -1,8 +1,8 @@
 import http from "node:http";
 import { createApp } from "./app.js";
 import mongoose from "mongoose";
-import { logger } from "./pkg/log/logger.js";
 import config from "./lib/config/config.js";
+import { logger } from "./pkg/log/logger.js";
 
 const app = await createApp();
 

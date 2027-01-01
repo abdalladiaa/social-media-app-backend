@@ -27,8 +27,10 @@ import {
 import { inject, injectable } from "tsyringe";
 import { CONTAINER_TOKENS } from "../../../lib/constants/di-tokens.constants.js";
 import AppError from "../../../pkg/error/error.js";
-import type { ICacheProvider } from "../../../lib/types/interfaces/cach.interface.js";
+import type { ICacheProvider } from "../../../lib/types/interfaces/cache.interface.js";
+import type { IPushNotificationProvider } from "../../../lib/types/interfaces/notification.interface.js";
 import { userRevokeTokenKey } from "../../../utils/cache/userRevokeTokenKey.js";
+import { userFcmTokenKey } from "../../../utils/cache/userFcmTokenKey.js";
 import type { HydratedDocument } from "mongoose";
 
 @injectable()
@@ -44,6 +46,8 @@ export class AuthService {
     private readonly tokenService: TokenServices,
     @inject(CONTAINER_TOKENS.utils.cacheProvider)
     private readonly cacheProvider: ICacheProvider,
+    @inject(CONTAINER_TOKENS.utils.firebaseProvider)
+    private readonly firebaseNotification: IPushNotificationProvider,
   ) {}
 
   getPayload(user: HydratedDocument<IUser>, jti: string): UserPayload {
@@ -122,7 +126,7 @@ export class AuthService {
   }
 
   async login(loginDto: LoginDto) {
-    const { email, password } = loginDto;
+    const { email, password, fcm } = loginDto;
     const userExist = await this.userRepository.findByEmail(email, {
       password: 1,
     });
@@ -148,6 +152,24 @@ export class AuthService {
     );
     if (!matchPassword)
       throw new UnAuthorizedException(userError.invalidCredentials);
+
+    const fcmTokens = await this.cacheProvider.getAllMembersInSet(
+      userFcmTokenKey(userExist._id.toString()),
+    );
+
+    if(fcmTokens.length){
+      await this.firebaseNotification.sendMany(fcmTokens , {
+        title:"New login",
+        body:"someone logged in"
+      })
+    }
+
+    if (fcm) {
+      await this.cacheProvider.addToSet(
+        userFcmTokenKey(userExist._id.toString()),
+        fcm,
+      );
+    }
 
     if (userExist.twoStepVerificationEnabled) {
       const code = await this.otpService.generateOtp();
@@ -242,11 +264,7 @@ export class AuthService {
 
   async resetPassword(dto: ResetPasswordDto) {
     const { email, code, password } = dto;
-    await this.otpService.verifyOtp(
-      email,
-      OtpPurposeEnum.PASSWORD_RESET,
-      code,
-    );
+    await this.otpService.verifyOtp(email, OtpPurposeEnum.PASSWORD_RESET, code);
 
     const user = await this.userRepository.findByEmail(email, { password: 1 });
     if (!user) throw new BadRequestException(userError.invalidOtp);
@@ -326,7 +344,7 @@ export class AuthService {
   }
 
   async softDelete(user: UserPayload) {
-    const deletedUser = await this.userRepository.update(
+    const deletedUser = await this.userRepository.updateOne(
       { _id: user.id },
       { deletedAt: new Date() },
     );
@@ -335,5 +353,4 @@ export class AuthService {
 
     await this.revokeToken(user);
   }
-
 }

@@ -41,6 +41,7 @@ export const sendOtpDtoSchema = z.object({
 export const loginDtoSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, { error: "Password is required" }),
+  fcm:z.string().optional()
 });
 
 export const logInWithGoogleDtoSchema = z.object({

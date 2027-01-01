@@ -6,6 +6,7 @@ import {
   type QueryFilter,
   type QueryOptions,
   type Types,
+  type UpdateQuery,
 } from "mongoose";
 import AppError from "../../pkg/error/error.js";
 
@@ -16,9 +17,9 @@ export default abstract class Repository<T> {
     return this.model.create(data);
   }
 
-  async update(
+  async updateOne(
     filter: QueryFilter<T>,
-    newData: Partial<T>,
+    newData: UpdateQuery<T>,
   ): Promise<HydratedDocument<T> | null> {
     return this.model.findOneAndUpdate(filter, newData, { returnDocument: "after" });
   }

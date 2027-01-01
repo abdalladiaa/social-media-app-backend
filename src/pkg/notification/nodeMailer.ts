@@ -1,5 +1,8 @@
 import { createTransport, type Transporter } from "nodemailer";
-import type { INotificationProvider } from "../../lib/types/interfaces/notification.interface.js";
+import type {
+  INotification,
+  INotificationProvider,
+} from "../../lib/types/interfaces/notification.interface.js";
 
 interface INodeMailerConfig {
   user: string;
@@ -25,12 +28,12 @@ export class NodeMailerProvider implements INotificationProvider {
     this.fromName = config.fromName;
     this.fromEmail = config.fromEmail;
   }
-  async send(email: string, subject: string, htmlContent: string) {
+  async send(email: string, notification: INotification) {
     await this.client.sendMail({
       from: `"${this.fromName}" <${this.fromEmail}>`,
       to: email,
-      subject,
-      html: htmlContent,
+      subject: notification.title,
+      html: notification.body,
     });
   }
 }

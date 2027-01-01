@@ -1,5 +1,5 @@
 import { Redis } from "ioredis";
-import type { ICacheProvider } from "../../lib/types/interfaces/cach.interface.js";
+import type { ICacheProvider } from "../../lib/types/interfaces/cache.interface.js";
 
 interface IRedisConfig {
   url: string;
@@ -19,7 +19,7 @@ export class RedisCacheProvider implements ICacheProvider {
   }
 
   async set(key: string, value: unknown, ttl?: number): Promise<"OK" | null> {
-    const serializedValue  = JSON.stringify(value);
+    const serializedValue = JSON.stringify(value);
     if (!ttl) {
       return this.client.set(key, serializedValue);
     }
@@ -41,5 +41,17 @@ export class RedisCacheProvider implements ICacheProvider {
 
   async exists(key: string): Promise<number> {
     return this.client.exists(key);
+  }
+
+  async addToSet(key: string, value: string) {
+    return await this.client.sadd(key, value);
+  }
+
+  async removeFromSet(key: string, value: string) {
+    return await this.client.srem(key, value);
+  }
+
+  async getAllMembersInSet(key:string){
+    return await this.client.smembers(key)
   }
 }

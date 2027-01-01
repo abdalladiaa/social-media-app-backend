@@ -15,7 +15,7 @@ export class PostRepository extends Repository<IPost> {
   }
 
   softDeleteById(id: string | Types.ObjectId, userId: string) {
-    return this.update(
+    return this.updateOne(
       { _id: id, userId, isDeleted: false },
       { isDeleted: true },
     );

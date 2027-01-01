@@ -2,7 +2,7 @@ import { messaging } from "./firebase.js";
 
 const VAPID_KEY = "BJ7LTuKPvXd3L_FZij4TbfHYrkY7qDRONKfKyU4a0e3RpgD_MCJsqwsWsfIwW5jVbwHXskL_kkcFY-Szd9t_snk";
 const BACKEND_URL = "http://localhost:5000";
-const userId = "6a1c6bbf565bc3205e41a199";
+const userId = "6b2c4d32165af7071410d052";
 
 let serviceWorkerRegistration = null;
 

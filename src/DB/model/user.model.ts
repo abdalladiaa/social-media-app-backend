@@ -39,6 +39,11 @@ const userSchema = new mongoose.Schema<IUser>(
       lowercase: true,
       trim: true,
     },
+    fcmToken: [
+      {
+        type: String,
+      },
+    ],
     phone: {
       type: String,
     },
@@ -70,15 +75,12 @@ const userSchema = new mongoose.Schema<IUser>(
       enum: ProviderEnum,
       default: ProviderEnum.LOCAL,
     },
-    followers: {
-      type: [{ type: Types.ObjectId, ref: "User" }],
-      default: [],
-    },
-
-    following: {
-      type: [{ type: Types.ObjectId, ref: "User" }],
-      default: [],
-    },
+    friends: [
+      {
+        type: Types.ObjectId,
+        ref: "User",
+      },
+    ],
     deletedAt: {
       type: Date,
     },

@@ -11,6 +11,7 @@ import { PostController } from "../../modules/post/controllers/post.controller.j
 import { CommentRepository } from "../../modules/comment/repositories/comment.repo.js";
 import { CommentService } from "../../modules/comment/services/comment.service.js";
 import { CommentController } from "../../modules/comment/controllers/comment.controller.js";
+import { FriendRequestRepository } from "../../modules/user/repositories/friend-request.repo.js";
 import { s3CloudProvider } from "../cloud/init.js";
 import cacheClient from "../cache/init.js";
 import  { firebaseProvider, nodeMailerProvider } from "../notification/init.js";
@@ -37,6 +38,7 @@ container.registerSingleton(CONTAINER_TOKENS.controllers.commentController, Comm
 container.registerSingleton(CONTAINER_TOKENS.repositories.userRepository, UserRepository)
 container.registerSingleton(CONTAINER_TOKENS.repositories.postRepository, PostRepository)
 container.registerSingleton(CONTAINER_TOKENS.repositories.commentRepository, CommentRepository)
+container.registerSingleton(CONTAINER_TOKENS.repositories.friendRequestRepository, FriendRequestRepository)
 
 // utils
 container.registerInstance(CONTAINER_TOKENS.utils.cloudProvider ,s3CloudProvider)

@@ -1,8 +1,9 @@
 import { FirebaseProvider } from "../../pkg/notification/firebase.js";
 import { NodeMailerProvider } from "../../pkg/notification/nodeMailer.js";
-import serviceAccount from "../config/firebase-serviceAccount.json" with { type: "json" };
-import type admin from "firebase-admin";
 import config from "../config/config.js";
+
+
+const serviceAccountPath = "./src/lib/config/firebase-serviceAccount.json"
 
 export const nodeMailerProvider = new NodeMailerProvider({
   user: config.nodeMailer.email,
@@ -13,5 +14,5 @@ export const nodeMailerProvider = new NodeMailerProvider({
 });
 
 export const firebaseProvider = new FirebaseProvider(
-  serviceAccount as admin.ServiceAccount,
+  serviceAccountPath,
 );

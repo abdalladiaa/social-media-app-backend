@@ -14,7 +14,7 @@ sendEmailEvent.on(
   "send-email",
   async ({ to, subject, html }: ISendEmailOptions) => {
     try {
-      await nodeMailerProvider.send(to, subject, html);
+      await nodeMailerProvider.send(to, { title: subject, body: html });
     } catch (err) {
       logger.error("Email send failed", {
         to,

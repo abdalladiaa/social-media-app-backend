@@ -19,6 +19,7 @@ export const CONTAINER_TOKENS = {
     AuthRepository: Symbol("AuthRepository"),
     postRepository: Symbol("PostRepository"),
     commentRepository: Symbol("CommentRepository"),
+    friendRequestRepository: Symbol("FriendRequestRepository"),
   },
 
   utils: {

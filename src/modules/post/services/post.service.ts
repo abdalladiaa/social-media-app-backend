@@ -72,7 +72,7 @@ export class PostService {
 
     if (Object.keys(updateData).length === 0) return post;
 
-    const updatedPost = await this.postRepository.update(
+    const updatedPost = await this.postRepository.updateOne(
       { _id: postId, userId, isDeleted: false },
       updateData,
     );

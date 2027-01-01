@@ -17,8 +17,8 @@ export interface IUser {
   isVerified?: boolean;
   twoStepVerificationEnabled?: boolean;
   provider?: ProviderEnum;
-  followers?: (Types.ObjectId[] | string[]) | undefined;
-  following?: (Types.ObjectId[] | string[]) | undefined;
+  friends?: (Types.ObjectId[] | string[] | IUser[]) | undefined;
   deletedAt?: Date;
   role?:RoleEnum
+  fcmToken?:string[] | undefined
 }

@@ -1,5 +1,8 @@
 import Mailjet from "node-mailjet";
-import type { INotificationProvider } from "../../lib/types/interfaces/notification.interface.js";
+import type {
+  INotification,
+  INotificationProvider,
+} from "../../lib/types/interfaces/notification.interface.js";
 
 interface IMailjetConfig {
   apiKey: string;
@@ -20,7 +23,7 @@ export class MailjetProvider implements INotificationProvider {
     this.fromName = config.fromName;
     this.fromEmail = config.fromEmail;
   }
-  async send(email: string, subject: string, htmlContent: string) {
+  async send(email: string, notification: INotification) {
     await this.client.post("send", { version: "v3.1" }).request({
       Messages: [
         {
@@ -33,8 +36,8 @@ export class MailjetProvider implements INotificationProvider {
               Email: email,
             },
           ],
-          Subject: subject,
-          HTMLPart: htmlContent,
+          Subject: notification.title,
+          HTMLPart: notification.body,
         },
       ],
     });

@@ -18,35 +18,7 @@ export class UserRepository extends Repository<IUser> {
   }
 
   async updateByEmail(email: string, updateData: Partial<IUser>) {
-    return this.update({ email }, updateData);
-  }
-
-  async addFollow(currentUserId: string, targetUserId: string) {
-    await Promise.all([
-      User.updateOne(
-        { _id: currentUserId },
-        { $addToSet: { following: targetUserId } },
-      ),
-
-      User.updateOne(
-        { _id: targetUserId },
-        { $addToSet: { followers: currentUserId } },
-      ),
-    ]);
-  }
-
-  async removeFollow(currentUserId: string, targetUserId: string) {
-    await Promise.all([
-      User.updateOne(
-        { _id: currentUserId },
-        { $pull: { following: targetUserId } },
-      ),
-
-      User.updateOne(
-        { _id: targetUserId },
-        { $pull: { followers: currentUserId } },
-      ),
-    ]);
+    return this.updateOne({ email }, updateData);
   }
 
   async getSuggestion(userId:string , page: number = 1, limit: number = 5) {
@@ -59,4 +31,3 @@ export class UserRepository extends Repository<IUser> {
   }
 }
 
-export default new UserRepository();

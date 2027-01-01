@@ -3,6 +3,7 @@ import { successResponse } from "../../../lib/utils/response/success.response.js
 import { inject, injectable } from "tsyringe";
 import { CONTAINER_TOKENS } from "../../../lib/constants/di-tokens.constants.js";
 import type { UserService } from "../services/user.service.js";
+import type { UserPayload } from "../../../lib/types/interfaces/userPayload.interface.js";
 
 @injectable()
 export class UserController {
@@ -104,33 +105,6 @@ export class UserController {
     }
   };
 
-  addFollow = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const currentUserId = req.user?.id as string;
-      const targetUserId = req.params.userId as string;
-      await this.userService.follow(currentUserId, targetUserId);
-      successResponse({
-        res,
-        message: "Followed successfully",
-      });
-    } catch (err) {
-      next(err);
-    }
-  };
-  unFollow = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const currentUserId = req.user?.id as string;
-      const targetUserId = req.params.userId as string;
-      await this.userService.unFollow(currentUserId, targetUserId);
-      successResponse({
-        res,
-        message: "UnFollowed successfully",
-      });
-    } catch (err) {
-      next(err);
-    }
-  };
-
   search = async (req: Request, res: Response, next: NextFunction) => {
     const userId = req.params.userId as string;
 
@@ -142,6 +116,76 @@ export class UserController {
       message: "User found successfully",
       status: 200,
     });
+  };
+
+  sendFriendRequest = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ) => {
+    try {
+      const user = req.user as UserPayload;
+      const receiverId = req.params.receiverId as string;
+      await this.userService.sendFriendRequest(receiverId, user);
+      successResponse({ res, message: "Request sent successfully" });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  getFriendRequests = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ) => {
+    try {
+      const requests = await this.userService.getFriendRequests(
+        req.user?.id.toString() as string,
+      );
+      successResponse({ res, data: requests });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  acceptFriendRequest = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ) => {
+    try {
+      const request = await this.userService.acceptFriendRequest(
+        req.params.requestId as string,
+        req.user?.id.toString() as string,
+      );
+      successResponse({
+        res,
+        data: request,
+        message: "Friend request accepted successfully",
+      });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  rejectFriendRequest = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ) => {
+    try {
+      const request = await this.userService.rejectFriendRequest(
+        req.params.requestId as string,
+        req.user?.id.toString() as string,
+      );
+      successResponse({
+        res,
+        data: request,
+        message: "Friend request rejected successfully",
+      });
+    } catch (err) {
+      next(err);
+    }
   };
 
   suggestionUsers = async (req: Request, res: Response, next: NextFunction) => {

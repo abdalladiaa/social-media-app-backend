@@ -38,6 +38,14 @@ export const followAndUnfollow = z.object({
   userId: objectIdValidate,
 });
 
+export const sendFriendRequestSchema = z.object({
+  receiverId: objectIdValidate,
+});
+
+export const friendRequestIdParamsSchema = z.object({
+  requestId: objectIdValidate,
+});
+
 export type UploadProfilePictureDto = z.infer<
   typeof uploadProfilePictureDtoSchema
 > &
@@ -46,5 +54,7 @@ export type UploadProfilePictureDto = z.infer<
 export type GeneratePreSignedUploadProfileDto = z.infer<
   typeof generatePreSignedUploadProfileDtoSchema
 >;
+
+export type CreateFriendRequestDto = z.infer<typeof sendFriendRequestSchema>;
 
 export type updateUserProfileDto = z.infer<typeof updateUserProfile>;

@@ -1,9 +1,7 @@
 import mongoose from "mongoose";
 import { logger } from "../pkg/log/logger.js";
 import config from "../lib/config/config.js";
-import dns from "node:dns/promises"
 import AppError from "../pkg/error/error.js";
-dns.setServers(["1.1.1.1", "1.0.0.1"]);
 
 const dbConnection = async () => {
   try {

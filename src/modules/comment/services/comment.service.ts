@@ -68,7 +68,7 @@ export class CommentService {
       throw new ForbiddenException(commentError.forbidden);
     }
 
-    const updatedComment = await this.commentRepository.update(
+    const updatedComment = await this.commentRepository.updateOne(
       { _id: commentId, isDeleted: false },
       { content },
     );
